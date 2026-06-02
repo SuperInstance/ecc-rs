@@ -1,0 +1,13 @@
+[package]
+name = "ecc-rs"
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/SuperInstance/ecc-rs"
+description = "Error-correcting codes in Rust — Hamming, Reed-Solomon, convolutional codes, CRC, cyclic codes"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+nalgebra = "0.33"
+
+[dev-dependencies]
