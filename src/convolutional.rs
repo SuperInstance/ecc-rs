@@ -7,7 +7,8 @@ use crate::{Bit, BitVec};
 pub struct ConvolutionalCode {
     /// Constraint length K (memory depth + 1).
     pub constraint_length: usize,
-    /// Generator polynomials, each as a bit vector (lowest bit = current input).
+    /// Generator polynomials. Entry `i` taps register bit `i`: the last entry
+    /// (index K-1) is the current input, index 0 the oldest bit.
     pub generators: Vec<BitVec>,
     /// Number of output bits per input bit (rate 1/n).
     pub n_output: usize,
@@ -108,15 +109,9 @@ impl ConvolutionalCode {
             traceback.push(new_traceback.to_vec());
         }
 
-        // Find the best final state (prefer state 0 for terminated codes)
-        let mut best_state = 0;
-        let mut best_metric = path_metrics[0];
-        for s in 1..num_states {
-            if path_metrics[s] < best_metric {
-                best_metric = path_metrics[s];
-                best_state = s;
-            }
-        }
+        // The encoder flushes to state 0, so the path has to end there. With
+        // fewer than K-1 steps nothing is decoded and the end does not matter.
+        let best_state = 0;
 
         // Traceback
         let mut decoded = BitVec::new();

@@ -160,7 +160,12 @@ impl CyclicCode {
     }
 
     /// Encode data by polynomial multiplication: c(x) = d(x) * g(x).
+    ///
+    /// # Panics
+    ///
+    /// If `data` has more than `k` bits.
     pub fn encode(&self, data: &[Bit]) -> BitVec {
+        assert!(data.len() <= self.k, "Data must be at most {} bits", self.k);
         let data_poly = BinaryPolynomial::new(data.to_vec());
         let codeword_poly = data_poly.mul(&self.generator);
         let mut coeffs = codeword_poly.coeffs;
@@ -169,8 +174,20 @@ impl CyclicCode {
     }
 
     /// Systematic encode: compute remainder of x^(n-k) * d(x) / g(x) and append.
+    ///
+    /// The result is the data followed by the parity bits.
+    ///
+    /// # Panics
+    ///
+    /// If `data` does not have `k` bits, or g(x) does not divide x^n - 1. This
+    /// layout needs the code to be cyclic.
     pub fn encode_systematic(&self, data: &[Bit]) -> BitVec {
         assert_eq!(data.len(), self.k);
+        let wrap = BinaryPolynomial::monomial(self.n).add(&BinaryPolynomial::one());
+        assert!(
+            self.generator.divides(&wrap),
+            "g(x) does not divide x^n - 1"
+        );
         let data_poly = BinaryPolynomial::new(data.to_vec());
         let shifted = data_poly.shift_left(self.n - self.k);
         let (_, remainder) = shifted.div_rem(&self.generator);

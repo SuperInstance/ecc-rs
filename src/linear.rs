@@ -23,58 +23,16 @@ impl LinearCode {
 
     /// Create a linear code from a parity check matrix H (r x n).
     /// Finds a generator G such that G * H^T = 0.
+    ///
+    /// Rows of H may depend on each other. If H leaves only the zero word, the
+    /// code has `k = 0`.
     pub fn from_parity_check(h: Vec<BitVec>) -> Self {
-        let r = h.len();
         let n = h.first().map(|row| row.len()).unwrap_or(0);
-        let _k = n - r;
-
-        // Build systematic generator: G = [I_k | P] where H = [P^T | I_r]
-        // We need to find the systematic form of H, then extract G.
-        // For simplicity, we'll build G from H using Gaussian elimination.
-
-        // Augment H and perform row reduction to systematic form
-        let mut h_mat = h.clone();
-
-        // Gaussian elimination on H
-        let mut pivot_cols: Vec<usize> = Vec::new();
-        for row in 0..r {
-            // Find pivot column
-            let mut found = false;
-            for col in 0..n {
-                if h_mat[row][col] == 1 && !pivot_cols.contains(&col) {
-                    pivot_cols.push(col);
-                    // Eliminate this column from other rows
-                    for other in 0..r {
-                        if other != row && h_mat[other][col] == 1 {
-                            for c in 0..n {
-                                h_mat[other][c] ^= h_mat[row][c];
-                            }
-                        }
-                    }
-                    found = true;
-                    break;
-                }
-            }
-            if !found {
-                break;
-            }
+        LinearCode {
+            generator: null_space(&h, n),
+            n,
+            k: n - rank(&h, n),
         }
-
-        // Data columns are non-pivot columns
-        let data_cols: Vec<usize> = (0..n).filter(|c| !pivot_cols.contains(c)).collect();
-
-        // Build generator matrix
-        let mut g = Vec::new();
-        for &dc in &data_cols {
-            let mut row = vec![0u8; n];
-            row[dc] = 1;
-            for (i, &pc) in pivot_cols.iter().enumerate() {
-                row[pc] = h_mat[i][dc];
-            }
-            g.push(row);
-        }
-
-        LinearCode::new(g)
     }
 
     /// Encode data bits using the generator matrix.
@@ -91,28 +49,20 @@ impl LinearCode {
         codeword
     }
 
-    /// Compute the parity check matrix from the generator.
-    /// Assumes G is in systematic form [I_k | P].
+    /// Compute a parity check matrix from the generator.
+    ///
+    /// For a systematic G = [I_k | P] this is H = [P^T | I_r].
     pub fn parity_check_matrix(&self) -> Vec<BitVec> {
-        let r = self.n - self.k;
-        let mut h = Vec::with_capacity(r);
-
-        // If systematic, G = [I_k | P], then H = [P^T | I_r]
-        for j in 0..r {
-            let mut row = vec![0u8; self.n];
-            // P^T part
-            for i in 0..self.k {
-                row[i] = self.generator[i][self.k + j];
-            }
-            // I_r part
-            row[self.k + j] = 1;
-            h.push(row);
-        }
-        h
+        null_space(&self.generator, self.n)
     }
 
     /// Compute syndrome: H * received^T.
+    ///
+    /// # Panics
+    ///
+    /// If `received` does not have `n` bits.
     pub fn syndrome(&self, received: &[Bit]) -> BitVec {
+        assert_eq!(received.len(), self.n, "Received must be {} bits", self.n);
         let h = self.parity_check_matrix();
         h.iter().map(|row| gf2::dot(row, received)).collect()
     }
@@ -173,6 +123,48 @@ impl LinearCode {
     pub fn error_correction_capability(&self) -> usize {
         (self.minimum_distance().saturating_sub(1)) / 2
     }
+}
+
+/// Row-reduce `rows` over GF(2). Returns the nonzero rows and their pivot columns.
+fn reduce(rows: &[BitVec], n: usize) -> (Vec<BitVec>, Vec<usize>) {
+    let mut rows = rows.to_vec();
+    let mut pivots = Vec::new();
+    for col in 0..n {
+        let top = pivots.len();
+        let Some(found) = (top..rows.len()).find(|&i| rows[i][col] == 1) else {
+            continue;
+        };
+        rows.swap(top, found);
+        let pivot_row = rows[top].clone();
+        for (i, row) in rows.iter_mut().enumerate() {
+            if i != top && row[col] == 1 {
+                *row = gf2::vec_add(row, &pivot_row);
+            }
+        }
+        pivots.push(col);
+    }
+    rows.truncate(pivots.len());
+    (rows, pivots)
+}
+
+fn rank(rows: &[BitVec], n: usize) -> usize {
+    reduce(rows, n).1.len()
+}
+
+/// A basis of the words of length `n` that are orthogonal to every row.
+fn null_space(rows: &[BitVec], n: usize) -> Vec<BitVec> {
+    let (reduced, pivots) = reduce(rows, n);
+    (0..n)
+        .filter(|col| !pivots.contains(col))
+        .map(|free| {
+            let mut word = vec![0u8; n];
+            word[free] = 1;
+            for (row, &pivot) in reduced.iter().zip(&pivots) {
+                word[pivot] = row[free];
+            }
+            word
+        })
+        .collect()
 }
 
 #[cfg(test)]
@@ -239,7 +231,7 @@ mod tests {
         corrupted[2] ^= 1;
         assert!(!code.is_valid(&corrupted));
         let syndrome = code.syndrome(&corrupted);
-        assert!(syndrome.iter().any(|&b| b == 1));
+        assert!(syndrome.contains(&1));
     }
 
     #[test]

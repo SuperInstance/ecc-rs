@@ -3,9 +3,10 @@
 use crate::BitVec;
 
 /// Compute CRC for data using polynomial division.
-/// The polynomial is given as a BitVec where the i-th bit is the coefficient of x^i.
-/// The polynomial should NOT include the leading x^degree term in the input divisor
-/// (it's implicit). However, for full flexibility, we accept the full polynomial.
+///
+/// `polynomial` holds the full divisor, highest degree first: x^8 + x^2 + x + 1
+/// is `[1,0,0,0,0,0,1,1,1]`. Data is taken highest degree first too. There is
+/// no bit reflection, initial value or final XOR.
 ///
 /// Returns the CRC remainder of length = degree(divisor).
 pub fn compute_crc(data: &[u8], polynomial: &[u8]) -> BitVec {
@@ -47,6 +48,16 @@ pub fn verify_crc(data_with_crc: &[u8], polynomial: &[u8]) -> bool {
 pub mod polynomials {
     use super::BitVec;
 
+    /// x^degree plus x^t for each `t`, highest degree first.
+    fn with_terms(degree: usize, terms: &[usize]) -> BitVec {
+        let mut p = vec![0u8; degree + 1];
+        p[0] = 1;
+        for &t in terms {
+            p[degree - t] = 1;
+        }
+        p
+    }
+
     /// CRC-8: x^8 + x^2 + x + 1
     pub fn crc8() -> BitVec {
         vec![1, 0, 0, 0, 0, 0, 1, 1, 1]
@@ -54,43 +65,17 @@ pub mod polynomials {
 
     /// CRC-16-CCITT: x^16 + x^12 + x^5 + 1
     pub fn crc16_ccitt() -> BitVec {
-        let mut p = vec![0u8; 17];
-        p[0] = 1;
-        p[5] = 1;
-        p[12] = 1;
-        p[16] = 1;
-        p
+        with_terms(16, &[12, 5, 0])
     }
 
     /// CRC-16-IBM: x^16 + x^15 + x^2 + 1
     pub fn crc16_ibm() -> BitVec {
-        let mut p = vec![0u8; 17];
-        p[0] = 1;
-        p[2] = 1;
-        p[15] = 1;
-        p[16] = 1;
-        p
+        with_terms(16, &[15, 2, 0])
     }
 
     /// CRC-32: x^32 + x^26 + x^23 + x^22 + x^16 + x^12 + x^11 + x^10 + x^8 + x^7 + x^5 + x^4 + x^2 + x + 1
     pub fn crc32() -> BitVec {
-        let mut p = vec![0u8; 33];
-        p[0] = 1;
-        p[1] = 1;
-        p[2] = 1;
-        p[4] = 1;
-        p[5] = 1;
-        p[7] = 1;
-        p[8] = 1;
-        p[10] = 1;
-        p[11] = 1;
-        p[12] = 1;
-        p[16] = 1;
-        p[22] = 1;
-        p[23] = 1;
-        p[26] = 1;
-        p[32] = 1;
-        p
+        with_terms(32, &[26, 23, 22, 16, 12, 11, 10, 8, 7, 5, 4, 2, 1, 0])
     }
 }
 
