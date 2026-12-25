@@ -108,7 +108,10 @@ impl BinaryPolynomial {
             remainder.pop();
         }
 
-        (BinaryPolynomial::new(quotient), BinaryPolynomial::new(remainder))
+        (
+            BinaryPolynomial::new(quotient),
+            BinaryPolynomial::new(remainder),
+        )
     }
 
     /// Check if this polynomial divides other evenly.
@@ -199,7 +202,7 @@ mod tests {
     #[test]
     fn test_polynomial_add() {
         let a = BinaryPolynomial::new(vec![1, 0, 1]); // 1 + x^2
-        let b = BinaryPolynomial::new(vec![1, 1]);     // 1 + x
+        let b = BinaryPolynomial::new(vec![1, 1]); // 1 + x
         let sum = a.add(&b);
         assert_eq!(sum, BinaryPolynomial::new(vec![0, 1, 1])); // x + x^2
     }
@@ -225,7 +228,7 @@ mod tests {
     #[test]
     fn test_polynomial_div_with_remainder() {
         let a = BinaryPolynomial::new(vec![1, 1, 0, 1]); // 1 + x + x^3
-        let b = BinaryPolynomial::new(vec![1, 1]);        // 1 + x
+        let b = BinaryPolynomial::new(vec![1, 1]); // 1 + x
         let (q, r) = a.div_rem(&b);
         // x^3 + x + 1 = (x+1)(x^2+x) + 1
         assert_eq!(q, BinaryPolynomial::new(vec![0, 1, 1]));

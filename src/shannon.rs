@@ -1,6 +1,5 @@
 //! Shannon's noisy channel coding theorem bounds.
 
-
 /// Binary entropy function H(p) = -p*log2(p) - (1-p)*log2(1-p).
 pub fn binary_entropy(p: f64) -> f64 {
     if p <= 0.0 || p >= 1.0 {
@@ -22,7 +21,7 @@ pub fn shannon_limit_bsc(p: f64) -> f64 {
 }
 
 /// Minimum Eb/N0 (in dB) required for reliable communication at rate R over BSC(p).
-/// For BSC: Eb/N0 = (1/(2*R)) * ((1-2p)^(-2))... 
+/// For BSC: Eb/N0 = (1/(2*R)) * ((1-2p)^(-2))...
 /// This is a simplified approximation.
 pub fn min_eb_n0_db(rate: f64, p: f64) -> f64 {
     if p <= 0.0 || p >= 0.5 || rate <= 0.0 {

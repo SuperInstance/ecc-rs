@@ -20,7 +20,12 @@ impl ConvolutionalCode {
     pub fn new(constraint_length: usize, generators: Vec<BitVec>) -> Self {
         let n_output = generators.len();
         let num_states = 1 << (constraint_length - 1);
-        ConvolutionalCode { constraint_length, generators, n_output, num_states }
+        ConvolutionalCode {
+            constraint_length,
+            generators,
+            n_output,
+            num_states,
+        }
     }
 
     /// Get the trellis transition output bits for a given state and input bit.
@@ -142,10 +147,7 @@ mod tests {
     fn make_standard_code() -> ConvolutionalCode {
         // Standard rate 1/2, K=3 convolutional code
         // g1 = [1,1,1] (7 octal), g2 = [1,0,1] (5 octal)
-        ConvolutionalCode::new(3, vec![
-            vec![1, 1, 1],
-            vec![1, 0, 1],
-        ])
+        ConvolutionalCode::new(3, vec![vec![1, 1, 1], vec![1, 0, 1]])
     }
 
     #[test]
@@ -234,10 +236,13 @@ mod tests {
     #[test]
     fn test_conv_code_k4() {
         // K=4, rate 1/2
-        let code = ConvolutionalCode::new(4, vec![
-            vec![1, 1, 1, 1], // 17 octal
-            vec![1, 0, 1, 1], // 13 octal
-        ]);
+        let code = ConvolutionalCode::new(
+            4,
+            vec![
+                vec![1, 1, 1, 1], // 17 octal
+                vec![1, 0, 1, 1], // 13 octal
+            ],
+        );
         assert_eq!(code.num_states, 8);
         let data = vec![1, 0, 1, 1, 0];
         let encoded = code.encode(&data);

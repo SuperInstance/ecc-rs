@@ -12,13 +12,13 @@
 //! - `crc` — Cyclic redundancy check
 //! - `shannon` — Shannon's noisy channel coding theorem bounds
 
-pub mod parity;
-pub mod hamming;
-pub mod cyclic;
-pub mod reed_solomon;
-pub mod linear;
 pub mod convolutional;
 pub mod crc;
+pub mod cyclic;
+pub mod hamming;
+pub mod linear;
+pub mod parity;
+pub mod reed_solomon;
 pub mod shannon;
 
 /// Represents a bit as a u8 (0 or 1).
@@ -45,7 +45,9 @@ pub mod gf2 {
 
     /// Dot product of two bit vectors in GF(2).
     pub fn dot(a: &[Bit], b: &[Bit]) -> Bit {
-        a.iter().zip(b.iter()).fold(0u8, |acc, (&x, &y)| acc ^ (x & y))
+        a.iter()
+            .zip(b.iter())
+            .fold(0u8, |acc, (&x, &y)| acc ^ (x & y))
     }
 
     /// Add two bit vectors in GF(2).
@@ -76,10 +78,10 @@ impl GFElement {
     /// Irreducible polynomial for GF(2^m). Returns the reduction polynomial.
     fn reducing_poly(m: u8) -> u16 {
         match m {
-            3 => 0b1011,     // x^3 + x + 1
-            4 => 0b10011,    // x^4 + x + 1
+            3 => 0b1011,      // x^3 + x + 1
+            4 => 0b10011,     // x^4 + x + 1
             8 => 0b100011011, // x^8 + x^4 + x^3 + x^2 + 1 (AES)
-            _ => 0b10011,    // default x^4 + x + 1
+            _ => 0b10011,     // default x^4 + x + 1
         }
     }
 

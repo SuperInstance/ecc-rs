@@ -1,6 +1,6 @@
 //! Linear codes: generator matrices, parity check, minimum distance.
 
-use crate::{Bit, BitVec, gf2};
+use crate::{gf2, Bit, BitVec};
 
 /// A linear code defined by a generator matrix.
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
@@ -182,10 +182,7 @@ mod tests {
     #[test]
     fn test_linear_code_encode() {
         // Simple [5, 2] code
-        let g = vec![
-            vec![1, 0, 1, 1, 0],
-            vec![0, 1, 0, 1, 1],
-        ];
+        let g = vec![vec![1, 0, 1, 1, 0], vec![0, 1, 0, 1, 1]];
         let code = LinearCode::new(g);
         assert_eq!(code.n, 5);
         assert_eq!(code.k, 2);
@@ -207,10 +204,7 @@ mod tests {
 
     #[test]
     fn test_linear_code_min_distance_simple() {
-        let g = vec![
-            vec![1, 0, 1],
-            vec![0, 1, 1],
-        ];
+        let g = vec![vec![1, 0, 1], vec![0, 1, 1]];
         let code = LinearCode::new(g);
         // Codewords: 000, 101, 011, 110 -> min weight = 2
         assert_eq!(code.minimum_distance(), 2);
@@ -236,11 +230,7 @@ mod tests {
 
     #[test]
     fn test_syndrome_decoding() {
-        let g = vec![
-            vec![1, 0, 0, 1],
-            vec![0, 1, 0, 1],
-            vec![0, 0, 1, 1],
-        ];
+        let g = vec![vec![1, 0, 0, 1], vec![0, 1, 0, 1], vec![0, 0, 1, 1]];
         let code = LinearCode::new(g);
         let codeword = code.encode(&[1, 0, 1]);
         assert!(code.is_valid(&codeword));
@@ -254,10 +244,7 @@ mod tests {
 
     #[test]
     fn test_from_parity_check() {
-        let h = vec![
-            vec![1, 1, 0],
-            vec![0, 1, 1],
-        ];
+        let h = vec![vec![1, 1, 0], vec![0, 1, 1]];
         let code = LinearCode::from_parity_check(h);
         assert_eq!(code.n, 3);
         assert_eq!(code.k, 1);
@@ -279,10 +266,7 @@ mod tests {
 
     #[test]
     fn test_all_codewords() {
-        let g = vec![
-            vec![1, 0, 1],
-            vec![0, 1, 1],
-        ];
+        let g = vec![vec![1, 0, 1], vec![0, 1, 1]];
         let code = LinearCode::new(g);
         let cws = code.all_codewords();
         assert_eq!(cws.len(), 4);

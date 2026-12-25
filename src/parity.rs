@@ -1,6 +1,6 @@
 //! Parity codes: even/odd parity, parity check matrices.
 
-use crate::{Bit, BitVec, gf2};
+use crate::{gf2, Bit, BitVec};
 
 /// Compute even parity bit for a slice of bits.
 /// Returns 1 if the number of 1s is odd (to make total even), 0 otherwise.
@@ -65,7 +65,10 @@ impl ParityCheckMatrix {
 
     /// Compute syndrome: H * received^T.
     pub fn syndrome(&self, received: &[Bit]) -> BitVec {
-        self.rows.iter().map(|row| gf2::dot(row, received)).collect()
+        self.rows
+            .iter()
+            .map(|row| gf2::dot(row, received))
+            .collect()
     }
 
     /// Check if a received word is a valid codeword (syndrome is all zeros).
@@ -145,10 +148,7 @@ mod tests {
     #[test]
     fn test_custom_parity_check_matrix() {
         // H = [[1,1,0],[0,1,1]]
-        let h = ParityCheckMatrix::new(vec![
-            vec![1, 1, 0],
-            vec![0, 1, 1],
-        ]);
+        let h = ParityCheckMatrix::new(vec![vec![1, 1, 0], vec![0, 1, 1]]);
         // Valid codeword: [0,0,0] -> syndrome [0,0]
         assert!(h.is_valid(&[0, 0, 0]));
         // Valid codeword: [1,1,1] -> syndrome [0,0]

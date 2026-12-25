@@ -21,13 +21,25 @@ impl ReedSolomonCode {
     /// Create a Reed-Solomon code over GF(2^m) with n codeword symbols and k data symbols.
     pub fn new(m: u8, n: usize, k: usize) -> Self {
         let t = (n - k) / 2;
-        ReedSolomonCode { m, n, k, t, first_root: 1 }
+        ReedSolomonCode {
+            m,
+            n,
+            k,
+            t,
+            first_root: 1,
+        }
     }
 
     /// Create a Reed-Solomon code with custom first root.
     pub fn with_first_root(m: u8, n: usize, k: usize, first_root: usize) -> Self {
         let t = (n - k) / 2;
-        ReedSolomonCode { m, n, k, t, first_root }
+        ReedSolomonCode {
+            m,
+            n,
+            k,
+            t,
+            first_root,
+        }
     }
 
     /// Get primitive element alpha (value 2 in GF(2^m)).
@@ -51,7 +63,7 @@ impl ReedSolomonCode {
             let mut new_gen = vec![zero; gen.len() + 1];
             for i in 0..gen.len() {
                 new_gen[i] = new_gen[i].add(&gen[i].mul(&root)); // shift-multiply by root
-                new_gen[i + 1] = new_gen[i + 1].add(&gen[i]);  // shift (x)
+                new_gen[i + 1] = new_gen[i + 1].add(&gen[i]); // shift (x)
             }
             gen = new_gen;
         }
@@ -67,7 +79,8 @@ impl ReedSolomonCode {
             if remainder[i].val != 0 {
                 let coeff = remainder[i].div(&gen[gen_deg]).unwrap();
                 for j in 0..=gen_deg {
-                    remainder[i - gen_deg + j] = remainder[i - gen_deg + j].sub(&gen[j].mul(&coeff));
+                    remainder[i - gen_deg + j] =
+                        remainder[i - gen_deg + j].sub(&gen[j].mul(&coeff));
                 }
             }
         }
@@ -130,7 +143,10 @@ mod tests {
         let codeword = rs.encode(&data);
         assert_eq!(codeword.len(), 15);
         let syndromes = rs.syndromes(&codeword);
-        assert!(syndromes.iter().all(|s| s.val == 0), "Syndromes should be zero for valid codeword");
+        assert!(
+            syndromes.iter().all(|s| s.val == 0),
+            "Syndromes should be zero for valid codeword"
+        );
     }
 
     #[test]
@@ -143,7 +159,10 @@ mod tests {
         codeword[3] = codeword[3].add(&gf(1));
 
         let syndromes = rs.syndromes(&codeword);
-        assert!(syndromes.iter().any(|s| s.val != 0), "Syndromes should be nonzero for corrupted codeword");
+        assert!(
+            syndromes.iter().any(|s| s.val != 0),
+            "Syndromes should be nonzero for corrupted codeword"
+        );
     }
 
     #[test]
@@ -157,7 +176,11 @@ mod tests {
     fn test_rs_gf3_basic() {
         let rs = ReedSolomonCode::new(3, 7, 3);
         assert_eq!(rs.t, 2);
-        let data = vec![GFElement::new(0, 3), GFElement::new(1, 3), GFElement::new(2, 3)];
+        let data = vec![
+            GFElement::new(0, 3),
+            GFElement::new(1, 3),
+            GFElement::new(2, 3),
+        ];
         let codeword = rs.encode(&data);
         assert_eq!(codeword.len(), 7);
         let syndromes = rs.syndromes(&codeword);
@@ -167,7 +190,11 @@ mod tests {
     #[test]
     fn test_rs_gf3_error_detection() {
         let rs = ReedSolomonCode::new(3, 7, 3);
-        let data = vec![GFElement::new(0, 3), GFElement::new(1, 3), GFElement::new(2, 3)];
+        let data = vec![
+            GFElement::new(0, 3),
+            GFElement::new(1, 3),
+            GFElement::new(2, 3),
+        ];
         let mut codeword = rs.encode(&data);
         codeword[0] = codeword[0].add(&GFElement::new(1, 3));
         assert!(!rs.is_valid(&codeword));
