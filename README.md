@@ -45,14 +45,9 @@ Each level adds something: parity detects, Hamming corrects, linear codes genera
 
 ## Install
 
-```toml
-[dependencies]
-ecc-codes = "0.2"
+```bash
+cargo add ecc-codes@0.2.1
 ```
-
-Requires **Rust 2021 edition**. Dependency: `serde`.
-
----
 
 ## Quick Start
 
@@ -230,3 +225,12 @@ The capacity of a binary symmetric channel with crossover probability p:
 ## License
 
 MIT OR Apache-2.0
+
+**Latest release:** [0.2.1](https://docs.rs/ecc-codes/0.2.1) · [source](https://github.com/SuperInstance/ecc-rs) · [changelog](https://github.com/SuperInstance/ecc-rs/blob/main/CHANGELOG.md)
+
+## Version history
+
+| Version | Released | What changed |
+|---|---|---|
+| 0.2.1 | 2026-12-25 | Licence: MIT, everywhere and only MIT. Visitor-facing README. |
+| 0.1.0 | 2026-06-02 | See the changelog. |
