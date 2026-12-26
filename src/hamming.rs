@@ -1,6 +1,6 @@
 //! Hamming codes: encoding, syndrome decoding, error correction.
 
-use crate::{Bit, BitVec, gf2};
+use crate::{gf2, Bit, BitVec};
 
 /// A Hamming code for a given number of parity bits r.
 /// Codeword length n = 2^r - 1, data bits k = 2^r - r - 1.
@@ -84,9 +84,10 @@ impl HammingCode {
     /// Decode using syndrome decoding. Returns corrected codeword and error position (None if no error).
     pub fn decode(&self, received: &[Bit]) -> (BitVec, Option<usize>) {
         let syndrome = self.syndrome(received);
-        let syndrome_val: usize = syndrome.iter().enumerate().fold(0usize, |acc, (i, &b)| {
-            acc | ((b as usize) << i)
-        });
+        let syndrome_val: usize = syndrome
+            .iter()
+            .enumerate()
+            .fold(0usize, |acc, (i, &b)| acc | ((b as usize) << i));
 
         let mut corrected = received.to_vec();
         let error_pos = if syndrome_val == 0 {
@@ -105,7 +106,9 @@ impl HammingCode {
     /// Extract data bits from a corrected codeword.
     pub fn extract_data(&self, codeword: &[Bit]) -> BitVec {
         let parity_positions: Vec<usize> = (0..self.r).map(|i| (1 << i) - 1).collect();
-        codeword.iter().enumerate()
+        codeword
+            .iter()
+            .enumerate()
             .filter(|(i, _)| !parity_positions.contains(i))
             .map(|(_, &b)| b)
             .collect()
@@ -155,7 +158,11 @@ mod tests {
             let mut corrupted = codeword.clone();
             corrupted[i] ^= 1;
             let (corrected, pos) = code.decode(&corrupted);
-            assert_eq!(corrected, codeword, "Failed to correct error at position {}", i);
+            assert_eq!(
+                corrected, codeword,
+                "Failed to correct error at position {}",
+                i
+            );
             assert_eq!(pos, Some(i));
         }
     }
@@ -229,7 +236,11 @@ mod tests {
             let data: BitVec = (0..4).map(|i| (val >> i) & 1).collect();
             let codeword = code.encode(&data);
             let syndrome = code.syndrome(&codeword);
-            assert!(syndrome.iter().all(|&b| b == 0), "Invalid codeword for data {:?}", data);
+            assert!(
+                syndrome.iter().all(|&b| b == 0),
+                "Invalid codeword for data {:?}",
+                data
+            );
             let recovered = code.extract_data(&codeword);
             assert_eq!(recovered, data);
         }

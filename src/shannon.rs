@@ -1,6 +1,5 @@
 //! Shannon's noisy channel coding theorem bounds.
 
-
 /// Binary entropy function H(p) = -p*log2(p) - (1-p)*log2(1-p).
 pub fn binary_entropy(p: f64) -> f64 {
     if p <= 0.0 || p >= 1.0 {
@@ -22,7 +21,7 @@ pub fn shannon_limit_bsc(p: f64) -> f64 {
 }
 
 /// Minimum Eb/N0 (in dB) required for reliable communication at rate R over BSC(p).
-/// For BSC: Eb/N0 = (1/(2*R)) * ((1-2p)^(-2))... 
+/// For BSC: Eb/N0 = (1/(2*R)) * ((1-2p)^(-2))...
 /// This is a simplified approximation.
 pub fn min_eb_n0_db(rate: f64, p: f64) -> f64 {
     if p <= 0.0 || p >= 0.5 || rate <= 0.0 {
@@ -40,8 +39,8 @@ pub fn min_eb_n0_db(rate: f64, p: f64) -> f64 {
 /// sum_{i=0}^{d-2} C(n-1, i) < 2^(n-k)
 pub fn gilbert_varshamov_bound(n: usize, d: usize, k: usize) -> bool {
     let mut sum: f64 = 0.0;
-    for i in 0..=(d - 2) {
-        sum += binomial(n - 1, i) as f64;
+    for i in 0..d.saturating_sub(1) {
+        sum += binomial_f64(n - 1, i);
     }
     let rhs = 2.0_f64.powi((n - k) as i32);
     sum < rhs
@@ -50,11 +49,11 @@ pub fn gilbert_varshamov_bound(n: usize, d: usize, k: usize) -> bool {
 /// Hamming bound (sphere-packing bound): A q-ary (n, M, d) code satisfies:
 /// M * sum_{i=0}^{t} C(n, i) * (q-1)^i <= q^n, where t = floor((d-1)/2).
 pub fn hamming_bound(n: usize, d: usize, q: usize, num_codewords: usize) -> bool {
-    let t = (d - 1) / 2;
+    let t = d.saturating_sub(1) / 2;
     let qf = q as f64;
     let mut volume: f64 = 0.0;
     for i in 0..=t {
-        volume += binomial(n, i) as f64 * (qf - 1.0).powi(i as i32);
+        volume += binomial_f64(n, i) * (qf - 1.0).powi(i as i32);
     }
     (num_codewords as f64) * volume <= qf.powi(n as i32)
 }
@@ -69,17 +68,28 @@ pub fn is_mds(n: usize, k: usize, d_min: usize) -> bool {
     d_min == singleton_bound(n, k)
 }
 
-/// Compute binomial coefficient C(n, k).
+/// Compute binomial coefficient C(n, k). Saturates at `u64::MAX`.
 pub fn binomial(n: usize, k: usize) -> u64 {
     if k > n {
         return 0;
     }
     let k = k.min(n - k);
-    let mut result: u64 = 1;
+    let mut result: u128 = 1;
     for i in 0..k {
-        result = result * (n - i) as u64 / (i + 1) as u64;
+        result = result * (n - i) as u128 / (i + 1) as u128;
+        if result > u128::from(u64::MAX) {
+            return u64::MAX;
+        }
     }
-    result
+    result as u64
+}
+
+/// C(n, k) as a float, for the bounds, where large values must not saturate.
+fn binomial_f64(n: usize, k: usize) -> f64 {
+    if k > n {
+        return 0.0;
+    }
+    (0..k.min(n - k)).fold(1.0, |acc, i| acc * (n - i) as f64 / (i + 1) as f64)
 }
 
 /// Sphere-packing bound for binary codes: maximum number of codewords.
@@ -87,9 +97,9 @@ pub fn binomial(n: usize, k: usize) -> u64 {
 pub fn max_codewords_sphere_packing(n: usize, t: usize) -> f64 {
     let mut volume: f64 = 0.0;
     for i in 0..=t {
-        volume += binomial(n, i) as f64;
+        volume += binomial_f64(n, i);
     }
-    (1u64 << n) as f64 / volume
+    2.0_f64.powf(n as f64) / volume
 }
 
 /// Plotkin bound: for binary codes with d > n/2:

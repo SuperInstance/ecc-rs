@@ -108,7 +108,10 @@ impl BinaryPolynomial {
             remainder.pop();
         }
 
-        (BinaryPolynomial::new(quotient), BinaryPolynomial::new(remainder))
+        (
+            BinaryPolynomial::new(quotient),
+            BinaryPolynomial::new(remainder),
+        )
     }
 
     /// Check if this polynomial divides other evenly.
@@ -157,7 +160,12 @@ impl CyclicCode {
     }
 
     /// Encode data by polynomial multiplication: c(x) = d(x) * g(x).
+    ///
+    /// # Panics
+    ///
+    /// If `data` has more than `k` bits.
     pub fn encode(&self, data: &[Bit]) -> BitVec {
+        assert!(data.len() <= self.k, "Data must be at most {} bits", self.k);
         let data_poly = BinaryPolynomial::new(data.to_vec());
         let codeword_poly = data_poly.mul(&self.generator);
         let mut coeffs = codeword_poly.coeffs;
@@ -166,8 +174,20 @@ impl CyclicCode {
     }
 
     /// Systematic encode: compute remainder of x^(n-k) * d(x) / g(x) and append.
+    ///
+    /// The result is the data followed by the parity bits.
+    ///
+    /// # Panics
+    ///
+    /// If `data` does not have `k` bits, or g(x) does not divide x^n - 1. This
+    /// layout needs the code to be cyclic.
     pub fn encode_systematic(&self, data: &[Bit]) -> BitVec {
         assert_eq!(data.len(), self.k);
+        let wrap = BinaryPolynomial::monomial(self.n).add(&BinaryPolynomial::one());
+        assert!(
+            self.generator.divides(&wrap),
+            "g(x) does not divide x^n - 1"
+        );
         let data_poly = BinaryPolynomial::new(data.to_vec());
         let shifted = data_poly.shift_left(self.n - self.k);
         let (_, remainder) = shifted.div_rem(&self.generator);
@@ -199,7 +219,7 @@ mod tests {
     #[test]
     fn test_polynomial_add() {
         let a = BinaryPolynomial::new(vec![1, 0, 1]); // 1 + x^2
-        let b = BinaryPolynomial::new(vec![1, 1]);     // 1 + x
+        let b = BinaryPolynomial::new(vec![1, 1]); // 1 + x
         let sum = a.add(&b);
         assert_eq!(sum, BinaryPolynomial::new(vec![0, 1, 1])); // x + x^2
     }
@@ -225,7 +245,7 @@ mod tests {
     #[test]
     fn test_polynomial_div_with_remainder() {
         let a = BinaryPolynomial::new(vec![1, 1, 0, 1]); // 1 + x + x^3
-        let b = BinaryPolynomial::new(vec![1, 1]);        // 1 + x
+        let b = BinaryPolynomial::new(vec![1, 1]); // 1 + x
         let (q, r) = a.div_rem(&b);
         // x^3 + x + 1 = (x+1)(x^2+x) + 1
         assert_eq!(q, BinaryPolynomial::new(vec![0, 1, 1]));

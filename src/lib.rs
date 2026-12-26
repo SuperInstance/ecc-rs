@@ -12,13 +12,16 @@
 //! - `crc` — Cyclic redundancy check
 //! - `shannon` — Shannon's noisy channel coding theorem bounds
 
-pub mod parity;
-pub mod hamming;
-pub mod cyclic;
-pub mod reed_solomon;
-pub mod linear;
+// Index loops read best for matrix and polynomial code.
+#![allow(clippy::needless_range_loop)]
+
 pub mod convolutional;
 pub mod crc;
+pub mod cyclic;
+pub mod hamming;
+pub mod linear;
+pub mod parity;
+pub mod reed_solomon;
 pub mod shannon;
 
 /// Represents a bit as a u8 (0 or 1).
@@ -45,7 +48,9 @@ pub mod gf2 {
 
     /// Dot product of two bit vectors in GF(2).
     pub fn dot(a: &[Bit], b: &[Bit]) -> Bit {
-        a.iter().zip(b.iter()).fold(0u8, |acc, (&x, &y)| acc ^ (x & y))
+        a.iter()
+            .zip(b.iter())
+            .fold(0u8, |acc, (&x, &y)| acc ^ (x & y))
     }
 
     /// Add two bit vectors in GF(2).
@@ -73,14 +78,19 @@ impl GFElement {
         GFElement { val, m }
     }
 
-    /// Irreducible polynomial for GF(2^m). Returns the reduction polynomial.
+    /// Primitive polynomial for GF(2^m), so that 2 generates every nonzero
+    /// element.
+    ///
+    /// # Panics
+    ///
+    /// If `m` is outside 2..=15.
     fn reducing_poly(m: u8) -> u16 {
-        match m {
-            3 => 0b1011,     // x^3 + x + 1
-            4 => 0b10011,    // x^4 + x + 1
-            8 => 0b100011011, // x^8 + x^4 + x^3 + x^2 + 1 (AES)
-            _ => 0b10011,    // default x^4 + x + 1
-        }
+        const POLYNOMIALS: [u16; 14] = [
+            0x7, 0xB, 0x13, 0x25, 0x43, 0x89, 0x11D, // m = 2..=8
+            0x211, 0x409, 0x805, 0x1053, 0x201B, 0x4443, 0x8003, // m = 9..=15
+        ];
+        assert!((2..=15).contains(&m), "GF(2^{m}) is not supported");
+        POLYNOMIALS[usize::from(m) - 2]
     }
 
     /// The field size: 2^m.
